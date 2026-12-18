@@ -1,23 +1,55 @@
+
+'use strict';
+
 require('dotenv').config();
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const session = require('express-session');
+const { MongoStore } = require('connect-mongo');
+
+const connectDB = require('./config/db');
 
 const app = express();
+
+app.set('trust proxy', 1);
+
+if (!process.env.SESSION_SECRET) {
+  throw new Error('SESSION_SECRET is missing');
+}
+
 app.use(helmet());
 app.use(morgan('dev'));
-app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
+
+app.use(cors({
+  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  credentials: true
+}));
+
 app.use(express.json());
+
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'leadflow-dev-secret',
+  name: 'leadflow.sid',
+  secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  cookie: { secure: false, httpOnly: true, maxAge: 86400000 }
+  store: MongoStore.create({
+    mongoUrl: process.env.MONGODB_URI,
+    collectionName: 'sessions',
+    ttl: 24 * 60 * 60
+  }),
+  cookie: {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 24 * 60 * 60 * 1000
+  }
 }));
 
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/user-auth', require('./routes/userAuth'));
 app.use('/api/leads', require('./routes/leads'));
 app.use('/api/accounts', require('./routes/accounts'));
 app.use('/api/contacts', require('./routes/contacts'));
@@ -26,5 +58,19 @@ app.use('/api/dashboard', require('./routes/dashboard'));
 
 app.use(require('./middleware/errorHandler'));
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`LeadFlow Backend running on port ${PORT}`));
+module.exports = app;
+
+if (require.main === module) {
+  const PORT = process.env.PORT || 5000;
+
+  connectDB()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`LeadFlow Backend running on port ${PORT}`);
+      });
+    })
+    .catch((error) => {
+      console.error('Failed to start LeadFlow:', error.message);
+      process.exit(1);
+    });
+}
