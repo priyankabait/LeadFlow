@@ -8,7 +8,9 @@ const {
   register,
   login,
   getMe,
-  logout
+  logout,
+  forgotPassword,
+  resetPassword
 } = require('../controllers/userAuthController');
 
 const { rateLimit } = require('express-rate-limit');
@@ -24,8 +26,15 @@ const authLimiter = rateLimit({
   }
 });
 
+// Registration and login
 router.post('/register', authLimiter, register);
 router.post('/login', authLimiter, login);
+
+// Password recovery
+router.post('/forgot-password', authLimiter, forgotPassword);
+router.post('/reset-password/:token', authLimiter, resetPassword);
+
+// Session management
 router.get('/me', getMe);
 router.post('/logout', logout);
 

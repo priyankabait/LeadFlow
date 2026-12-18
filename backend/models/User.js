@@ -23,6 +23,14 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       select: false
+    },
+    passwordResetTokenHash: {
+      type: String,
+      select: false
+    },
+    passwordResetExpires: {
+      type: Date,
+      select: false
     }
   },
   {

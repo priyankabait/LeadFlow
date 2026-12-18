@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
 export default function Auth() {
@@ -33,7 +33,10 @@ export default function Auth() {
         navigate('/dashboard', { replace: true });
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Something went wrong.');
+      setError(
+        err.response?.data?.message ||
+        'Something went wrong.'
+      );
     } finally {
       setBusy(false);
     }
@@ -53,18 +56,22 @@ export default function Auth() {
               <div className="w-11 h-11 rounded-xl bg-[#0176D3] flex items-center justify-center font-bold text-xl">
                 L
               </div>
-              <span className="text-2xl font-bold tracking-tight">LeadFlow</span>
+              <span className="text-2xl font-bold tracking-tight">
+                LeadFlow
+              </span>
             </div>
 
             <div className="mt-24">
               <p className="text-blue-200 text-sm font-semibold uppercase tracking-[0.2em]">
                 Customer Relationship Management
               </p>
+
               <h1 className="text-4xl font-bold text-white leading-tight mt-5">
                 Manage relationships.
                 <br />
                 Grow your business.
               </h1>
+
               <p className="text-blue-100/75 mt-6 leading-7 max-w-sm">
                 Bring your leads, accounts, contacts and opportunities together
                 in one organised workspace.
@@ -81,20 +88,29 @@ export default function Auth() {
 
         {/* Login / registration form */}
         <div className="flex flex-col justify-center px-7 py-12 sm:px-12 lg:px-16">
+
+          {/* Mobile branding */}
           <div className="md:hidden flex items-center gap-3 mb-12">
             <div className="w-10 h-10 rounded-xl bg-[#0176D3] text-white flex items-center justify-center font-bold text-xl">
               L
             </div>
-            <span className="text-2xl font-bold text-[#032D60]">LeadFlow</span>
+            <span className="text-2xl font-bold text-[#032D60]">
+              LeadFlow
+            </span>
           </div>
 
+          {/* Heading */}
           <div className="mb-8">
             <p className="text-sm font-semibold text-[#0176D3] mb-3">
               {isRegister ? 'GET STARTED' : 'WELCOME BACK'}
             </p>
+
             <h2 className="text-3xl font-bold text-[#032D60]">
-              {isRegister ? 'Create your account' : 'Sign in to LeadFlow'}
+              {isRegister
+                ? 'Create your account'
+                : 'Sign in to LeadFlow'}
             </h2>
+
             <p className="text-gray-500 mt-3 text-sm">
               {isRegister
                 ? 'Create an account to access your CRM workspace.'
@@ -102,12 +118,16 @@ export default function Auth() {
             </p>
           </div>
 
+          {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
+
+            {/* Full name - registration only */}
             {isRegister && (
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Full name
                 </label>
+
                 <input
                   required
                   maxLength={100}
@@ -119,10 +139,12 @@ export default function Auth() {
               </div>
             )}
 
+            {/* Email */}
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Email address
               </label>
+
               <input
                 required
                 type="email"
@@ -133,10 +155,12 @@ export default function Auth() {
               />
             </div>
 
+            {/* Password */}
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Password
               </label>
+
               <div className="relative">
                 <input
                   required
@@ -148,6 +172,7 @@ export default function Auth() {
                   placeholder="Enter your password"
                   className="input pr-20"
                 />
+
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
@@ -156,6 +181,7 @@ export default function Auth() {
                   {showPassword ? 'Hide' : 'Show'}
                 </button>
               </div>
+
               {isRegister && (
                 <p className="text-xs text-gray-400 mt-2">
                   Use at least 12 characters.
@@ -163,14 +189,33 @@ export default function Auth() {
               )}
             </div>
 
+            {/* Forgot password - login only */}
+            {!isRegister && (
+              <div className="flex justify-end -mt-2">
+                <Link
+                  to="/forgot-password"
+                  className="text-sm font-semibold text-[#0176D3] hover:text-[#032D60] transition-colors"
+                >
+                  Forgot Password?
+                </Link>
+              </div>
+            )}
+
+            {/* Error message */}
             {error && (
-              <div className="alert-error">{error}</div>
+              <div className="alert-error">
+                {error}
+              </div>
             )}
 
+            {/* Success message */}
             {success && (
-              <div className="alert-success">{success}</div>
+              <div className="alert-success">
+                {success}
+              </div>
             )}
 
+            {/* Submit button */}
             <button
               type="submit"
               disabled={busy}
@@ -181,14 +226,19 @@ export default function Auth() {
                 : isRegister
                   ? 'Create account'
                   : 'Sign in'}
-              {!busy && <span aria-hidden="true">→</span>}
+
+              {!busy && (
+                <span aria-hidden="true">→</span>
+              )}
             </button>
           </form>
 
+          {/* Switch between login and registration */}
           <div className="mt-8 text-center text-sm text-gray-500">
             {isRegister
               ? 'Already have an account?'
               : "Don't have an account?"}
+
             <button
               type="button"
               onClick={() => {
@@ -202,6 +252,7 @@ export default function Auth() {
             </button>
           </div>
 
+          {/* Footer */}
           <p className="text-center text-xs text-gray-400 mt-12">
             © {new Date().getFullYear()} LeadFlow. All rights reserved.
           </p>

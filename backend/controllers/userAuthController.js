@@ -1,8 +1,14 @@
 
 'use strict';
 
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
+
+const {
+  sendPasswordResetEmail,
+  sendLoginNotificationEmail
+} = require('../services/emailService');
 
 const getSafeUser = (user) => ({
   id: user._id,
@@ -120,8 +126,19 @@ const login = async (req, res, next) => {
 
       req.session.userId = user._id.toString();
 
-      req.session.save((saveError) => {
+      req.session.save(async (saveError) => {
         if (saveError) return next(saveError);
+
+        // Send notification only after successful authentication
+        // and session creation. Email failure must not block login.
+        try {
+          await sendLoginNotificationEmail(user.email, user.name);
+        } catch (emailError) {
+          console.error(
+            'Login notification could not be sent:',
+            emailError.message
+          );
+        }
 
         return res.json({
           success: true,
@@ -163,6 +180,119 @@ const getMe = async (req, res, next) => {
   }
 };
 
+// POST /api/user-auth/forgot-password
+const forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+
+    if (typeof email !== 'string' || !email.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter your email address.'
+      });
+    }
+
+    const genericMessage =
+      'If an account exists with this email, a reset link will be sent.';
+
+    const user = await User.findOne({
+      email: email.trim().toLowerCase()
+    });
+
+    if (!user) {
+      return res.json({
+        success: true,
+        message: genericMessage
+      });
+    }
+
+    const resetToken = crypto.randomBytes(32).toString('hex');
+
+    user.passwordResetTokenHash = crypto
+      .createHash('sha256')
+      .update(resetToken)
+      .digest('hex');
+
+    user.passwordResetExpires = new Date(
+      Date.now() + 15 * 60 * 1000
+    );
+
+    await user.save();
+
+    const frontendUrl = (
+      process.env.FRONTEND_URL || 'http://localhost:5173'
+    ).replace(/\/$/, '');
+
+    const resetLink = `${frontendUrl}/reset-password/${resetToken}`;
+
+    await sendPasswordResetEmail(user.email, resetLink);
+
+    return res.json({
+      success: true,
+      message: genericMessage
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /api/user-auth/reset-password/:token
+const resetPassword = async (req, res, next) => {
+  try {
+    const { token } = req.params;
+    const { newPassword } = req.body;
+
+    if (
+      typeof newPassword !== 'string' ||
+      newPassword.length < 12 ||
+      newPassword.length > 72
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be between 12 and 72 characters.'
+      });
+    }
+
+    if (!/^[a-f0-9]{64}$/i.test(token)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired reset link. Please request a new one.'
+      });
+    }
+
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(token)
+      .digest('hex');
+
+    const user = await User.findOne({
+      passwordResetTokenHash: tokenHash,
+      passwordResetExpires: { $gt: new Date() }
+    }).select('+passwordResetTokenHash +passwordResetExpires');
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired reset link. Please request a new one.'
+      });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 12);
+
+    user.passwordResetTokenHash = undefined;
+    user.passwordResetExpires = undefined;
+
+    await user.save();
+
+    return res.json({
+      success: true,
+      message: 'Your password has been reset successfully. Please log in.'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // POST /api/user-auth/logout
 const logout = (req, res, next) => {
   req.session.destroy((error) => {
@@ -181,4 +311,11 @@ const logout = (req, res, next) => {
   });
 };
 
-module.exports = { register, login, getMe, logout };
+module.exports = {
+  register,
+  login,
+  getMe,
+  logout,
+  forgotPassword,
+  resetPassword
+};

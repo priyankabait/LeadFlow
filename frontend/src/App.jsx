@@ -7,6 +7,8 @@ import { SalesforceProvider } from './hooks/useSalesforce';
 
 import MainLayout from './components/layout/MainLayout';
 import Auth from './pages/Auth';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 
 import Dashboard from './pages/Dashboard';
 import Leads from './pages/Leads';
@@ -41,9 +43,22 @@ export default function App() {
   return (
     <AuthProvider>
       <Toaster position="top-right" />
+
       <Routes>
+        {/* Authentication */}
         <Route path="/login" element={<PublicRoute />} />
 
+        {/* Password recovery - public routes */}
+        <Route
+          path="/forgot-password"
+          element={<ForgotPassword />}
+        />
+        <Route
+          path="/reset-password/:token"
+          element={<ResetPassword />}
+        />
+
+        {/* Protected application routes */}
         <Route element={<ProtectedRoutes />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/leads" element={<Leads />} />
@@ -51,12 +66,21 @@ export default function App() {
           <Route path="/contacts" element={<Contacts />} />
           <Route path="/opportunities" element={<Opportunities />} />
           <Route path="/analytics" element={<Analytics />} />
-          <Route path="/salesforce-integration" element={<SalesforceIntegration />} />
+          <Route
+            path="/salesforce-integration"
+            element={<SalesforceIntegration />}
+          />
           <Route path="/settings" element={<Settings />} />
         </Route>
 
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route
+          path="/"
+          element={<Navigate to="/dashboard" replace />}
+        />
+        <Route
+          path="*"
+          element={<Navigate to="/dashboard" replace />}
+        />
       </Routes>
     </AuthProvider>
   );
